@@ -1,0 +1,56 @@
+//! What a player's mood does to his match rating in a club match. Domain morale (0 to 100, 50 the
+//! middle) becomes the factor `engine::PlayerData::morale_factor` that the engine applies to his
+//! rating, in both engines, wherever it applies his familiarity.
+
+/// The most a player's mood moves his match rating either way: at morale 100, or at 0.
+/// Tuned to 5% for Yes Boss FC (within the engine's `MORALE_FACTOR_RANGE` bound of ±10%).
+const EXTREME_SHARE: f64 = 0.05;
+
+/// The factor on a rating at `morale` (0 to 100): 1.0 at 50, rising to `1 + EXTREME_SHARE` at 100
+/// and falling to `1 - EXTREME_SHARE` at 0, in a straight line. The same function builds the
+/// factor at kick-off and refits it after the half-time talk.
+pub(crate) fn morale_factor(morale: u8) -> f64 {
+    1.0 + EXTREME_SHARE * (f64::from(morale.min(100)) - 50.0) / 50.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Given a player at the middle of the scale
+    /// When his factor is built
+    /// Then it is exactly neutral, so a world at morale 50 plays as it did before morale counted
+    #[test]
+    fn a_player_at_morale_fifty_is_exactly_neutral() {
+        assert_eq!(morale_factor(50), 1.0);
+    }
+
+    /// Given the two ends of the scale
+    /// When their factors are built
+    /// Then they are 5% either way, and the middle of each half is half
+    #[test]
+    fn the_ends_of_the_scale_are_five_percent_either_way() {
+        assert!((morale_factor(100) - 1.05).abs() < 1e-12);
+        assert!((morale_factor(0) - 0.95).abs() < 1e-12);
+        assert!((morale_factor(75) - 1.025).abs() < 1e-12);
+        assert!((morale_factor(25) - 0.975).abs() < 1e-12);
+    }
+
+    /// Given morale that is out of range (it should not be, but a save can hold anything)
+    /// When the factor is built
+    /// Then it is the factor of the top of the scale, not beyond it
+    #[test]
+    fn morale_above_the_scale_counts_as_the_top_of_it() {
+        assert_eq!(morale_factor(255), morale_factor(100));
+    }
+
+    /// Given a better mood
+    /// When the factors are compared
+    /// Then the happier player's is higher at every step
+    #[test]
+    fn a_happier_player_always_has_the_higher_factor() {
+        for morale in 0..100u8 {
+            assert!(morale_factor(morale) < morale_factor(morale + 1));
+        }
+    }
+}

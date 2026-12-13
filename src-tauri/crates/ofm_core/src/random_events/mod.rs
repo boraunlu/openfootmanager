@@ -64,6 +64,10 @@ fn action(id: &str, label: &str, label_key: &str, action_type: ActionType) -> Me
 /// Generate random daily events. Called from process_day().
 /// Events have low probability each day so they don't spam the player.
 pub fn check_random_events(game: &mut Game) {
+    check_random_events_with_options(game, true);
+}
+
+pub fn check_random_events_with_options(game: &mut Game, allow_sponsorships: bool) {
     let today = game.clock.current_date.format("%Y-%m-%d").to_string();
     let user_team_id = match game.manager.team_id.clone() {
         Some(id) => id,
@@ -78,7 +82,7 @@ pub fn check_random_events(game: &mut Game) {
     let mut new_messages: Vec<InboxMessage> = Vec::new();
 
     // --- 1. Sponsor offer (1% chance per day) ---
-    {
+    if allow_sponsorships {
         let msg_id = format!("sponsor_{}", today);
         if !existing_ids.contains(&msg_id) && rng.random_range(0..100) == 0 {
             let team_name = game

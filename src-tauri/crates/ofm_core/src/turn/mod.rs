@@ -200,7 +200,9 @@ fn process_day_common_with_policy<T: FnMut(&mut Game)>(
     crate::contracts::process_contract_expiries(game);
 
     // Weekly financial processing (wages, matchday income, warnings)
-    crate::finances::process_weekly_finances(game);
+    if !policy.skip_weekly_finances {
+        crate::finances::process_weekly_finances(game);
+    }
 
     // Board objectives (generate if missing, update progress)
     game.for_each_controlled(board_objectives::generate_objectives);
@@ -209,7 +211,9 @@ fn process_day_common_with_policy<T: FnMut(&mut Game)>(
     // Player conversations, random events, and scouting
     game.for_each_controlled(player_events::check_player_events);
     progress_injury_recovery(game);
-    game.for_each_controlled(random_events::check_random_events);
+    game.for_each_controlled(|game| {
+        random_events::check_random_events_with_options(game, !policy.skip_sponsorship_offers);
+    });
     scouting::process_scouting_excluding(game, &policy.external_scouting);
     transfers::process_pending_transfer_registrations(game);
     transfers::process_pending_loan_registrations(game);
@@ -315,6 +319,8 @@ pub struct DayPolicy {
     pub external_scouting: std::collections::HashSet<String>,
     pub staff_managed: std::collections::HashSet<String>,
     pub training_recovery: std::collections::HashSet<String>,
+    pub skip_weekly_finances: bool,
+    pub skip_sponsorship_offers: bool,
 }
 
 pub fn process_day_with_capture<F: FnMut(StatsState)>(game: &mut Game, on_capture: &mut F) {

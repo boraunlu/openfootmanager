@@ -6,7 +6,9 @@
 use crate::player_rating::formation_slots;
 use crate::turn::matchday_lookups::MatchdayLookups;
 pub use crate::turn::squad::auto_select_set_pieces;
-use crate::turn::squad::{build_team_with_bench_from, line_familiarity, set_piece_takers_among};
+use crate::turn::squad::{
+    build_team_with_bench_from, line_familiarity, morale_factor, set_piece_takers_among,
+};
 
 use rand_chacha::ChaCha12Rng;
 use serde::{Deserialize, Serialize};
@@ -295,6 +297,26 @@ impl LiveMatchSession {
                 log::warn!("[live_match] pre-match swap: {player_id} is not in the match");
             }
         }
+    }
+
+    /// The half-time talk's change of mood reaches the match: each listed player of the user's side
+    /// plays the rest of it at the factor his new morale gives (`turn::squad::morale_factor`, the
+    /// function that built it at kick-off), in the eleven or on the bench. `morales` is what the
+    /// caller knows now, not this session's kick-off copy of the squad. A player of the club who is
+    /// not in the match (the squad is bigger than a match day's) is skipped: that is the common
+    /// case, not a fault. Returns how many players it reached; a session with no user side (a
+    /// match nobody manages) reaches none.
+    pub fn refit_morale(&mut self, morales: &[(String, u8)]) -> usize {
+        let Some(side) = self.user_side else {
+            return 0;
+        };
+        morales
+            .iter()
+            .filter(|(player_id, morale)| {
+                self.match_state
+                    .set_morale_factor(side, player_id, morale_factor(*morale))
+            })
+            .count()
     }
 
     /// Sets the user's own side's shootout order, for a caller that does not name the side.

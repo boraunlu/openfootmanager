@@ -117,6 +117,36 @@
         "Squad-floor, catch-up, dormant-tier and desktop matchday changes outside this integration.",
         "Upstream sim-bench CLI additions."
       ]
+    },
+    {
+      "id": "ofm-pr-1391",
+      "upstream_pr": "https://github.com/openfootmanager/openfootmanager/pull/1391",
+      "upstream_commit": "d14495275edc3327f29f171b7cef8b3009eea1fc",
+      "method": "selective_backport",
+      "scope": "Player morale moves match ratings in both engines via PlayerData::morale_factor, shared::rating_factor, LiveMatchState::set_morale_factor, turn::squad::morale::morale_factor, and LiveMatchSession::refit_morale, with engine and squad tests.",
+      "target_files": [
+        "src-tauri/crates/engine/src/types.rs",
+        "src-tauri/crates/engine/src/shared.rs",
+        "src-tauri/crates/engine/src/live_match/helpers.rs",
+        "src-tauri/crates/engine/src/live_match/substitution.rs",
+        "src-tauri/crates/engine/tests/common/mod.rs",
+        "src-tauri/crates/engine/tests/morale_tests.rs",
+        "src-tauri/crates/ofm_core/src/turn/squad.rs",
+        "src-tauri/crates/ofm_core/src/turn/squad/morale.rs",
+        "src-tauri/crates/ofm_core/src/turn/squad/tests.rs",
+        "src-tauri/crates/ofm_core/src/live_match_manager.rs",
+        "src-tauri/crates/sim-bench/src/builder.rs",
+        "src-tauri/src/commands/sim_lab.rs"
+      ],
+      "adaptations": [
+        "Imported the shared equal_side test helper for engine/tests/morale_tests.rs.",
+        "Updated existing PlayerData test literals with neutral morale_factor: 1.0.",
+        "Tuned ofm_core::turn::squad::morale::EXTREME_SHARE from 0.03 to 0.05 for Yes Boss FC."
+      ],
+      "not_imported": [
+        "Tauri desktop half-time talk command and application wiring (src-tauri/src/commands/live_match.rs, src-tauri/src/application/live_match.rs).",
+        "Season-harness morale measurement script (season-harness/tests/measure_morale.rs)."
+      ]
     }
   ],
   "afm_only_changes": [
@@ -127,6 +157,15 @@
       ],
       "scope": "Compute each appearance from entry to exit, including a substitute later substituted off or dismissed.",
       "reason": "The wider use of substitutions exposed inherited overcounting; this fix was added locally and is not attributed to an adopted upstream commit."
+    },
+    {
+      "id": "afm-day-policy-simplified-economy",
+      "target_files": [
+        "src-tauri/crates/ofm_core/src/turn/mod.rs",
+        "src-tauri/crates/ofm_core/src/random_events/mod.rs"
+      ],
+      "scope": "Add optional DayPolicy::skip_weekly_finances and DayPolicy::skip_sponsorship_offers flags (both default false) and random_events::check_random_events_with_options.",
+      "reason": "Yes Boss FC uses a unified Club Funds economy without weekly wage/upkeep drains or sponsorship offers while keeping upstream desktop/core defaults unchanged."
     }
   ],
   "baseline_integration": {
